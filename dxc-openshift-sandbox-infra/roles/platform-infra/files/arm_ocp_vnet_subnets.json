@@ -1,0 +1,91 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "location": {
+            "type": "string"
+        },
+        "vnetName": {
+            "type": "string"
+        },
+        "vnetCidr": {
+            "type": "string"
+        },
+        "devOpsSubnetName": {
+            "type": "string",
+            "defaultValue": "DevOpsAgentSubnet"
+        },
+        "devOpsSubnetCidr": {
+            "type": "string"
+        },
+        "masterSubnetName": {
+            "type": "string",
+            "defaultValue": "OcpMaster01Subnet"
+        },
+        "masterSubnetCidr": {
+            "type": "string"
+        },
+        "workerSubnetName": {
+            "type": "string",
+            "defaultValue": "OcpWorker01Subnet"
+        },
+        "workerSubnetCidr": {
+            "type": "string"
+        },
+        "privateEndpointSubnetName": {
+            "type": "string",
+            "defaultValue": "PrivateEndpointSubnet"
+        },
+        "privateEndpointSubnetCidr": {
+            "type": "string"
+        }
+    },
+    "resources": [
+        {
+            "type": "Microsoft.Network/virtualNetworks",
+            "apiVersion": "2021-05-01",
+            "name": "[parameters('vnetName')]",
+            "location": "[parameters('location')]",
+            "properties": {
+                "addressSpace": {
+                    "addressPrefixes": [
+                        "[parameters('vnetCidr')]"
+                    ]
+                },
+                "subnets": [
+                    {
+                        "name": "[parameters('devOpsSubnetName')]",
+                        "properties": {
+                            "addressPrefix": "[parameters('devOpsSubnetCidr')]"
+                        }
+                    },
+                    {
+                        "name": "[parameters('masterSubnetName')]",
+                        "properties": {
+                            "addressPrefix": "[parameters('masterSubnetCidr')]"
+                        }
+                    },
+                    {
+                        "name": "[parameters('workerSubnetName')]",
+                        "properties": {
+                            "addressPrefix": "[parameters('workerSubnetCidr')]"
+                        }
+                    },
+                    {
+                        "name": "[parameters('privateEndpointSubnetName')]",
+                        "properties": {
+                            "addressPrefix": "[parameters('privateEndpointSubnetCidr')]",
+                            "privateEndpointNetworkPolicies": "Disabled"
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "outputs": {
+        "vnetId": {
+            "type": "string",
+            "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+        }
+    }
+}

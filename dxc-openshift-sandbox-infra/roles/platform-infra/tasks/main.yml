@@ -1,0 +1,89 @@
+- name: Login to SP
+  shell: az login --service-principal --username {{ servicePrincipalId }} --password {{ servicePrincipalKey }} --tenant {{ tenant_id }}
+  no_log: true
+
+- name: create service principal in local .azure folder - required by openshift installer
+  shell: echo '{"subscriptionId":"{{ subscription_id }}","clientId":"{{ servicePrincipalId }}","clientSecret":"{{ servicePrincipalKey }}","tenantId":"{{ tenant_id }}"}' > ~/.azure/osServicePrincipal.json
+  no_log: true
+
+# ---------------------------------------------------------------------------
+# 1. Resource groups
+# ---------------------------------------------------------------------------
+- name: Create the OCP platform resource group
+  shell: az group create --name {{ ocp_resource_group }} --location {{ azure_region }} --subscription {{ subscription_id }}
+
+- name: Create the network resource group
+  shell: az group create --name {{ vnet_rg }} --location {{ azure_region }} --subscription {{ subscription_id }}
+
+- name: Create the secops (key vault / encryption) resource group
+  shell: az group create --name {{ kv_rg }} --location {{ azure_region }} --subscription {{ subscription_id }}
+
+- name: Create the base domain resource group
+  shell: az group create --name {{ base_domain_rg }} --location {{ azure_region }} --subscription {{ subscription_id_conn | default(subscription_id) }}
+
+# ---------------------------------------------------------------------------
+# 2. VNet + subnets
+# ---------------------------------------------------------------------------
+- name: Create VNet and subnets
+  shell: az deployment group create -g {{ vnet_rg }} --subscription {{ subscription_id }} \
+          --template-file "{{ role_path }}/files/arm_ocp_vnet_subnets.json" \
+          --parameters location="{{ azure_region }}" \
+          --parameters vnetName="{{ vnet_name }}" \
+          --parameters vnetCidr="{{ machine_network_cidr }}" \
+          --parameters devOpsSubnetCidr="{{ devops_subnet_cidr }}" \
+          --parameters masterSubnetCidr="{{ master_subnet_cidr }}" \
+          --parameters workerSubnetCidr="{{ worker_subnet_cidr }}" \
+          --parameters privateEndpointSubnetCidr="{{ private_endpoint_subnet_cidr }}"
+
+# ---------------------------------------------------------------------------
+# 3. Key Vault (CMK)
+# ---------------------------------------------------------------------------
+- name: Create the CMK key vault
+  shell: az deployment group create -g {{ kv_rg }} --subscription {{ subscription_id }} \
+          --template-file "{{ role_path }}/files/arm_ocp_keyvault.json" \
+          --parameters location="{{ azure_region }}" \
+          --parameters keyVaultName="{{ sa_encryption_kv_name }}" \
+          --parameters tenantId="{{ tenant_id }}"
+
+- name: Assign current SP the Key Vault Crypto Officer role so it can create keys
+  shell: az role assignment create --assignee {{ servicePrincipalId }} \
+          --role "Key Vault Crypto Officer" \
+          --scope "$(az keyvault show -g {{ kv_rg }} -n {{ sa_encryption_kv_name }} --subscription {{ subscription_id }} --query id -o tsv)"
+
+- name: Wait for role assignment to propagate
+  pause: seconds=60
+
+- name: Create the CMK key used for disk + storage encryption
+  shell: az keyvault key create --vault-name {{ sa_encryption_kv_name }} \
+          --name {{ sa_encryption_key_name }} \
+          --kty RSA --size 3072 \
+          --subscription {{ subscription_id }}
+  register: cmk_key
+
+- name: Get the key URL (without version, so rotation is transparent)
+  shell: az keyvault key show --vault-name {{ sa_encryption_kv_name }} --name {{ sa_encryption_key_name }} \
+          --subscription {{ subscription_id }} --query key.kid -o tsv
+  register: cmk_key_url
+
+# ---------------------------------------------------------------------------
+# 4. Disk Encryption Set
+# ---------------------------------------------------------------------------
+- name: Create the disk encryption set
+  shell: az deployment group create -g {{ kv_rg }} --subscription {{ subscription_id }} \
+          --template-file "{{ role_path }}/files/arm_ocp_disk_encryption_set.json" \
+          --parameters location="{{ azure_region }}" \
+          --parameters diskEncryptionSetName="des-{{ base_resource_name }}-01" \
+          --parameters keyVaultId="$(az keyvault show -g {{ kv_rg }} -n {{ sa_encryption_kv_name }} --subscription {{ subscription_id }} --query id -o tsv)" \
+          --parameters keyUrl="{{ cmk_key_url.stdout }}"
+
+- name: Get the disk encryption set's managed identity principal id
+  shell: az deployment group show --name arm_ocp_disk_encryption_set --subscription {{ subscription_id }} \
+          --resource-group {{ kv_rg }} --query properties.outputs.principalId.value -o tsv
+  register: des_principal_id
+
+- name: Grant the disk encryption set access to read the key
+  shell: az role assignment create --assignee-object-id {{ des_principal_id.stdout }} \
+          --assignee-principal-type ServicePrincipal \
+          --role "Key Vault Crypto Service Encryption User" \
+          --scope "$(az keyvault show -g {{ kv_rg }} -n {{ sa_encryption_kv_name }} --subscription {{ subscription_id }} --query id -o tsv)" \
+          --subscription {{ subscription_id }}

@@ -1,0 +1,107 @@
+---
+# Azure Account configurations
+tenant_id: 373d6160-3d1d-46ef-90ab-80047521c7a8
+azure_region: australiacentral2
+subscription_id: dd37907b-981a-494c-96c5-648d6c3262c7
+subscription_id_conn: becf69b4-5702-42a2-adb4-edc15d9b7534
+
+# General configurations
+cluster_name: ocp
+dc_region: dc2
+cluster_version_pin: 4.9.13
+base_resource_name: adha-hgw-prd-dc2
+install_path: ./config/install
+kubeconfig_path: ./config/install/auth/kubeconfig
+ocp_resource_group: rg-adha-hgw-prd-dc2-01-ocp-plat
+managedidentity_name: uai-adha-hgw-prd-dc2-1-ocp-infra
+credentials_mode: Passthrough
+
+# DNS specific configurations
+base_domain: hgw.prd.dc2.adha.internal
+base_domain_rg: rg-adha-conn-prd-dc2-01-net-hub
+private_dns: ocp.hgw.prd.dc2.adha.internal
+private_dns_common: ocp.prd.adha.internal
+private_dns_resourceid: /subscriptions/becf69b4-5702-42a2-adb4-edc15d9b7534/resourceGroups/rg-adha-conn-prd-dc2-01-net-hub/providers/Microsoft.Network/privateDnsZones/ocp.hgw.prd.dc2.adha.internal
+
+policydefname: arm_ocp_availability_set_2
+policyparams: arm_ocp_assignment_policy_parameters_2
+policyassignment: arm_ocp_assignment_policy_2
+
+
+# Network configurations
+vnet_rg: rg-adha-hgw-prd-dc2-01-net-plat
+vnet_name: vnet-adha-hgw-prd-dc2-01-plat
+cluster_network_cidr: 10.128.0.0/14
+machine_network_cidr: 10.38.16.0/20
+service_network: 172.30.0.0/16
+devopssubnet_id: "/subscriptions/dd37907b-981a-494c-96c5-648d6c3262c7/resourceGroups/rg-adha-hgw-prd-dc2-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-adha-hgw-prd-dc2-01-plat/subnets/DevOpsAgentSubnet"
+mastersubnet_id: "/subscriptions/dd37907b-981a-494c-96c5-648d6c3262c7/resourceGroups/rg-adha-hgw-prd-dc2-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-adha-hgw-prd-dc2-01-plat/subnets/OcpMaster01Subnet"
+workersubnet_id: "/subscriptions/dd37907b-981a-494c-96c5-648d6c3262c7/resourceGroups/rg-adha-hgw-prd-dc2-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-adha-hgw-prd-dc2-01-plat/subnets/OcpWorker01Subnet"
+
+internal_lb_ip: "10.38.16.100"
+internal_lb_apps_id: "10.38.17.100"
+
+# Storage configuration
+storage_sa: adhahgwprddc2ocpinstall
+storage_sa_v2: stadhahgwprddc2ocpimge
+sa_pv_name: adhahgwprddc2ocppv
+sa_pv_v2_name: stadhahgwprddc201ocppv
+sa_pv_kv_rg: rg-adha-hgw-prd-dc2-01-secops
+
+# Master VM configurations
+master_subnet: OcpMaster01Subnet
+master_compute_type: Standard_D8s_v3
+master_hyperthreading: Enabled
+master_replicas: 3
+
+# Worker VM configurations
+worker_subnet: OcpWorker01Subnet
+worker_compute_type: Standard_D16as_v4
+worker_hyperthreading: Enabled
+worker_replicas: 3
+
+# Infra VM configurations
+infra_compute_type: Standard_D4s_v3
+infra_replicas: 3
+
+storage_account_id: /subscriptions/dd37907b-981a-494c-96c5-648d6c3262c7/resourceGroups/rg-adha-hgw-prd-dc2-01-ocp-plat/providers/Microsoft.Storage/storageAccounts/adhahgwprddc2ocpinstall
+private_endpoints_subnet: /subscriptions/dd37907b-981a-494c-96c5-648d6c3262c7/resourceGroups/rg-adha-hgw-prd-dc2-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-adha-hgw-prd-dc2-01-plat/subnets/PrivateEndpointSubnet
+
+# Encryption
+disk_encryption_resourceid: /subscriptions/dd37907b-981a-494c-96c5-648d6c3262c7/resourceGroups/rg-adha-hgw-prd-dc2-01-secops/providers/Microsoft.Compute/diskEncryptionSets/des-adha-hgw-prd-dc2-01
+kv_rg: rg-adha-hgw-prd-dc2-01-secops
+keyvault_name: kvadhahgwprddc201cmk
+keyvault_name_secrets: kvadhahgwprddc201ocpplt
+app_keyvault_name: kvadhahgwprddc201ocpapp
+kv_rg_ocp: rg-adha-hgw-prd-dc2-01-ocp-plat
+
+# Encryption for Storage Account
+sa_encryption_kv_uri: https://kvadhahgwprddc201cmk.vault.azure.net
+sa_encryption_kv_name: kvadhahgwprddc201cmk
+sa_encryption_key_name: adha-cmk-hgw
+
+# Keys
+ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCunHtmHr2yKDM+3K8W1wjKI9imiYOs1eXpl+8eAkmaMRCTSsvH5+9tPD519jq1tRlZN3+xK4UMRQ8aDRgnPX1j4CG/VZtkIfTqmJvZGvmTVpcueMLq5csli9/b9GO2x8CvQRhYoFiiUbjHJcwLRRvcEQKF8d9b376DoNS4usxSfVFfJqRCqv0U/mTnKJknTilEEvV6jI+/bAXHFnKdVG7xxSOwyAiWs/CiUa0VAxMfRWqQShGLFjy6Zj4LExmHpUQEVI81Q4vUA+NNoYMbWffZjsA5XBYdUp17P0nyTtO1C8q24qqztZyr9BU+p35FA0aJbRPZdpG2DIxUDklMLWZXld6VHFOmvq+uSjxt2PlFWTpzk9ppZbF3/sYpn38R2PEz2tazgYiYPNZdDlrkcZMEl4V2cI1hJvJLuabhhk3gvutCKmyVY31IIlpYxQUmVXVAWm91LZxdisJKux+QvkeeT0bXhIVfXxWXZ/hJuRDIDzmTSwC3y/h6Nvj7snkBBfk= noname"
+
+# Workers VM pattern
+workers_machine_pattern: "vm-adha-hgw-prd-dc2-1-ocp-worker*"
+
+# Infra VM pattern
+infra_machine_pattern: "vm-adha-hgw-prd-dc2-1-ocp-infra*"
+
+# Master VM pattern
+master_1_machine_pattern: "vm-adha-hgw-prd-dc2-1-ocp-master*"
+master_2_machine_pattern: "vm-adha-hgw-prd-dc2-2-ocp-master*"
+master_3_machine_pattern: "vm-adha-hgw-prd-dc2-3-ocp-master*"
+
+# Managed Identity ID
+managed_identity_id: /subscriptions/dd37907b-981a-494c-96c5-648d6c3262c7/resourceGroups/rg-adha-hgw-prd-dc2-01-ocp-plat/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uai-adha-hgw-prd-dc2-1-ocp-infra
+# Gitops variables
+azure_repo_username: "devops-prd-ocp-gitops"
+devops_platform_url: "https://dhapi-platform@dev.azure.com/dhapi-platform/APIGW-Platform/_git/adha-platform-ocp-gitops"
+devops_integration_url: "https://dhapi-platform@dev.azure.com/dhapi-platform/APIGW-Platform/_git/adha-integration-app-gitops"
+
+# certificate endpoints
+ingress_cert_url: https://kvadhahgwprddc201ocpplt.vault.azure.net/certificates/platform-openshift-cert-ingress-6/46aa2d46d5f84d53957559e57aa4052b
+ingress_cert_secret_url: https://kvadhahgwprddc201ocpplt.vault.azure.net/secrets/platform-openshift-cert-ingress-6/46aa2d46d5f84d53957559e57aa4052b
+cacert_name: cacert-prd.pem

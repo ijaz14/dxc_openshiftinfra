@@ -1,0 +1,137 @@
+---
+# =============================================================================
+# ENVIRONMENT FOLDER: environments/poc
+# CLUSTER: dxc-openshift-sandbox
+#
+# This folder replaces the previous poc config. There is no separate
+# "dxc-openshift-sandbox" folder under environments/ - this env IS the
+# sandbox cluster now, deployed via -i ./environments/poc same as before.
+# Structure still mirrors environments/npd-dc1, npd-dc2, prd-dc1, prd-dc2 --
+# only values differ.
+#
+# TODO before first run: every value marked "<CHANGE ME>" is a placeholder.
+# This environment's Azure subscription/tenant were not supplied, so these
+# cannot be invented. The resource *names* below follow the same naming
+# convention as the other environments and are safe to keep or adjust.
+# =============================================================================
+
+# Azure Account configurations
+tenant_id: "<CHANGE ME - sandbox AAD tenant id>"
+azure_region: australiaeast
+subscription_id: "<CHANGE ME - sandbox subscription id>"
+subscription_id_conn: "<CHANGE ME - connectivity/hub subscription id (DNS zone lives here)>"
+
+# General configurations
+cluster_name: dxc-openshift-sandbox
+dc_region: sandbox
+cluster_version_pin: 4.9.0
+base_resource_name: dxc-openshift-sandbox
+install_path: ./config/install
+kubeconfig_path: ./config/install/auth/kubeconfig
+ocp_resource_group: rg-dxc-openshift-sandbox-01-ocp-plat
+managedidentity_name: uai-dxc-openshift-sandbox-1-ocp-infra
+credentials_mode: Passthrough
+
+# DNS specific configurations
+base_domain: adha-dxc.com
+base_domain_rg: rg-dxc-openshift-sandbox-01-base-domain
+private_dns: dxc-openshift-sandbox.adha-dxc.com
+private_dns_common: sandbox.adha-dxc.com
+private_dns_resourceid: /subscriptions/<CHANGE ME - connectivity subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-base-domain/providers/Microsoft.Network/privateDnsZones/dxc-openshift-sandbox.adha-dxc.com
+
+policydefname: arm_ocp_availability_set
+policyparams: arm_ocp_assignment_policy_parameters
+policyassignment: arm_ocp_assignment_policy
+
+# Network configurations
+# NOTE: this VNet + subnets do not exist yet. They are created by the new
+# roles/platform-infra role (see install-platform-infra.yml) before the
+# cluster install runs, using the names declared here.
+vnet_rg: rg-dxc-openshift-sandbox-01-net-plat
+vnet_name: vnet-dxc-openshift-sandbox-01-plat
+cluster_network_cidr: 10.128.0.0/14
+machine_network_cidr: 10.50.0.0/20
+service_network: 172.30.0.0/16
+devopssubnet_id: "/subscriptions/<CHANGE ME - sandbox subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-dxc-openshift-sandbox-01-plat/subnets/DevOpsAgentSubnet"
+mastersubnet_id: "/subscriptions/<CHANGE ME - sandbox subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-dxc-openshift-sandbox-01-plat/subnets/OcpMaster01Subnet"
+workersubnet_id: "/subscriptions/<CHANGE ME - sandbox subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-dxc-openshift-sandbox-01-plat/subnets/OcpWorker01Subnet"
+
+internal_lb_ip: "10.50.0.100"
+internal_lb_apps_id: "10.50.1.100"
+
+# Subnet CIDRs consumed by roles/platform-infra/files/arm_ocp_vnet_subnets.json
+devops_subnet_cidr: 10.50.0.0/24
+master_subnet_cidr: 10.50.1.0/24
+worker_subnet_cidr: 10.50.2.0/23
+private_endpoint_subnet_cidr: 10.50.4.0/24
+
+# Storage configuration
+storage_sa: stdxcosbxinstall
+storage_sa_v2: stdxcosbx01install
+sa_pv_name: dxcosbxocppv
+sa_pv_v2_name: stdxcosbx01ocppv
+sa_pv_kv_rg: rg-dxc-openshift-sandbox-01-secops
+
+# Master VM configurations
+master_subnet: OcpMaster01Subnet
+master_compute_type: Standard_D8s_v3
+master_hyperthreading: Enabled
+master_replicas: 3
+
+# Worker VM configurations
+worker_subnet: OcpWorker01Subnet
+worker_compute_type: Standard_D8s_v3
+worker_hyperthreading: Enabled
+worker_replicas: 3
+# sandbox is intentionally smaller than npd/prd - make sure you have enough
+# quota in the Azure subscription on the SKU family before scaling up.
+
+# Infra VM configurations
+infra_compute_type: Standard_D4s_v3
+infra_replicas: 3
+
+storage_account_id: /subscriptions/<CHANGE ME - sandbox subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-ocp-plat/providers/Microsoft.Storage/storageAccounts/stdxcosbxinstall
+private_endpoints_subnet: /subscriptions/<CHANGE ME - sandbox subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-net-plat/providers/Microsoft.Network/virtualNetworks/vnet-dxc-openshift-sandbox-01-plat/subnets/PrivateEndpointSubnet
+
+# Encryption
+# NOTE: the disk encryption set and key vault below do not exist yet either -
+# they are created by roles/platform-infra (arm_ocp_keyvault.json and
+# arm_ocp_disk_encryption_set.json) prior to the cluster install.
+disk_encryption_resourceid: /subscriptions/<CHANGE ME - sandbox subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-secops/providers/Microsoft.Compute/diskEncryptionSets/des-dxc-openshift-sandbox-01
+kv_rg: rg-dxc-openshift-sandbox-01-secops
+keyvault_name: kv-dxcosbx01-cmk
+keyvault_name_secrets: kv-dxcosbx01-ocpplt
+app_keyvault_name: kv-dxcosbx01-ocpapp
+kv_rg_ocp: rg-dxc-openshift-sandbox-01-ocp-plat
+
+# Encryption for Storage Account
+sa_encryption_kv_uri: https://kv-dxcosbx01-cmk.vault.azure.net
+sa_encryption_kv_name: kv-dxcosbx01-cmk
+sa_encryption_key_name: dxc-cmk-sandbox
+
+# Keys
+ssh_key: "<CHANGE ME - paste the sandbox cluster's public SSH key here>"
+
+# Workers VM pattern
+workers_machine_pattern: "vm-dxc-openshift-sandbox-1-ocp-worker*"
+
+# Infra VM pattern
+infra_machine_pattern: "vm-dxc-openshift-sandbox-1-ocp-infra*"
+
+# Master VM pattern
+master_1_machine_pattern: "vm-dxc-openshift-sandbox-1-ocp-master*"
+master_2_machine_pattern: "vm-dxc-openshift-sandbox-2-ocp-master*"
+master_3_machine_pattern: "vm-dxc-openshift-sandbox-3-ocp-master*"
+
+# Managed Identity ID
+managed_identity_id: /subscriptions/<CHANGE ME - sandbox subscription id>/resourceGroups/rg-dxc-openshift-sandbox-01-ocp-plat/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uai-dxc-openshift-sandbox-1-ocp-infra
+
+# Gitops variables
+azure_repo_username: "<CHANGE ME - service account for gitops repo access>"
+devops_platform_url: "<CHANGE ME - gitops platform repo URL>"
+devops_integration_url: "<CHANGE ME - gitops integration repo URL>"
+
+# certificate endpoints
+ingress_cert_url: https://kv-dxcosbx01-ocpplt.vault.azure.net/certificates/platform-openshift-cert-ingress/<CHANGE ME - cert version>
+ingress_cert_secret_url: https://kv-dxcosbx01-ocpplt.vault.azure.net/secrets/platform-openshift-cert-ingress/<CHANGE ME - cert version>
+cacert_name: cacert.pem
